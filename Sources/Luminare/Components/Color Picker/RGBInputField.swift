@@ -24,14 +24,7 @@ struct RGBInputField<Label>: View where Label: View {
                 .foregroundStyle(.secondary)
 
             if #available(macOS 15.0, *) {
-                LuminareTextField(
-                    "", value: .init($value),
-                    format: .number.precision(.integerAndFractionLength(
-                        integerLimits: 1...3,
-                        fractionLimits: 0...2
-                    ))
-                )
-                .luminareToolTip(arrowEdge: .top) {
+                LuminareToolTip(arrowEdge: .top, trigger: .forceTouch) {
                     LuminareStepper(
                         value: $value,
                         source: .finiteContinuous(in: 0...255, step: 5),
@@ -39,10 +32,18 @@ struct RGBInputField<Label>: View where Label: View {
                         prominentIndicators: .init(color: color)
                     )
                     .frame(width: 135, height: 32)
-                    .padding(.vertical, 2)
                     .luminareTint(overridingWith: .primary)
+                } label: {
+                    LuminareTextField(
+                        "", value: .init($value),
+                        format: .number.precision(.integerAndFractionLength(
+                            integerLimits: 1...3,
+                            fractionLimits: 0...2
+                        ))
+                    )
+                    // A field being typed in stays primary, unlike a tool tip's usual label
+                    .foregroundStyle(.primary)
                 }
-                .luminareToolTipTrigger(.forceTouch())
             } else {
                 LuminareTextField(
                     "", value: .init($value),

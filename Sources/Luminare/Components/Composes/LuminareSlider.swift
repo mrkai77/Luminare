@@ -766,11 +766,10 @@ extension Strideable where Stride: BinaryFloatingPoint {
             format: .number.precision(.fractionLength(0...3)),
             prefix: Text("#")
         ) {
-            Text("With an info")
-                .luminareToolTip(attachedTo: .topTrailing) {
-                    Text("Incididunt Lorem pariatur eiusmod laboris laboris.")
-                        .padding()
-                }
+            HStack(spacing: 6) {
+                Text("With an info")
+                LuminareToolTip(systemImage: "info.circle.fill", text: "Incididunt Lorem pariatur eiusmod laboris laboris.")
+            }
         }
 
         LuminareSlider(

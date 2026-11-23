@@ -77,12 +77,10 @@ public struct LuminareToggle<Label>: View where Label: View {
         LuminareToggle("Toggle", isOn: $value)
 
         LuminareToggle(isOn: $value) {
-            Text("With an info in orange")
-                .luminareToolTip(attachedTo: .topTrailing) {
-                    Text("Dolore pariatur quis cupidatat irure Lorem exercitation do nulla culpa sint.")
-                        .padding()
-                }
-                .tint(.orange)
+            HStack(spacing: 6) {
+                Text("With an info")
+                LuminareToolTip(systemImage: "info.circle.fill", text: "Dolore pariatur quis cupidatat irure Lorem exercitation do nulla culpa sint.")
+            }
         }
     }
 }

@@ -37,49 +37,6 @@ extension View {
 public extension View {
     // MARK: Popover
 
-    @ViewBuilder func luminareToolTip(
-        arrowEdge: Edge? = nil,
-        padding: CGFloat = 4,
-        hidden: Bool = false,
-        @ViewBuilder toolTipContent: @escaping () -> some View
-    ) -> some View {
-        if !hidden {
-            modifier(LuminareToolTipModifier(
-                arrowEdge: arrowEdge,
-                padding: padding,
-                toolTipContent: toolTipContent
-            ))
-        }
-    }
-
-    func luminareToolTip(
-        attachedTo alignment: Alignment,
-        arrowEdge: Edge? = nil,
-        padding: CGFloat = 4,
-        dotSize: CGFloat = 4,
-        hidden: Bool = false,
-        @ViewBuilder toolTipContent: @escaping () -> some View
-    ) -> some View {
-        overlay(alignment: alignment) {
-            Color.clear
-                .frame(width: 0, height: 0)
-                .overlay {
-                    Circle()
-                        .foregroundStyle(.tint)
-                        .frame(width: dotSize, height: dotSize)
-                        .padding(2)
-                        .luminareToolTip(
-                            arrowEdge: arrowEdge,
-                            padding: padding,
-                            hidden: hidden,
-                            toolTipContent: toolTipContent
-                        )
-                }
-        }
-    }
-
-    // MARK: Popover
-
     func luminarePopover(
         isPresented: Binding<Bool>,
         arrowEdge: Edge = .bottom,
@@ -352,14 +309,6 @@ public extension View {
     }
 
     // MARK: Tool Tip
-
-    func luminareToolTipTrigger(_ trigger: LuminareToolTipTrigger) -> some View {
-        environment(\.luminareToolTipTrigger, trigger)
-    }
-
-    func luminareToolTipShade(_ shade: LuminareToolTipShade) -> some View {
-        environment(\.luminareToolTipShade, shade)
-    }
 
     // MARK: Stepper
 

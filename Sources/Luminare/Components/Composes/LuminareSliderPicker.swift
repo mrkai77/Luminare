@@ -460,11 +460,10 @@ public struct LuminareSliderPicker<Label, Content, V>: View where Label: View, C
             Text("\(value) is Chosen")
                 .monospaced()
         } label: {
-            Text("With an info")
-                .luminareToolTip(attachedTo: .topTrailing) {
-                    Text("Sunt in nisi do labore velit et culpa laborum cupidatat tempor.")
-                        .padding()
-                }
+            HStack(spacing: 6) {
+                Text("With an info")
+                LuminareToolTip(systemImage: "info.circle.fill", text: "Sunt in nisi do labore velit et culpa laborum cupidatat tempor.")
+            }
         }
 
         LuminareSliderPicker(

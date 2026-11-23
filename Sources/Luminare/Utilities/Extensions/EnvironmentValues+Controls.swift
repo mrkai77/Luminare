@@ -13,11 +13,6 @@ public extension EnvironmentValues {
     @Entry var luminareColorPickerHasCancel: Bool = false
     @Entry var luminareColorPickerHasDone: Bool = false
 
-    // MARK: Tool Tip
-
-    @Entry var luminareToolTipTrigger: LuminareToolTipTrigger = .hover
-    @Entry var luminareToolTipShade: LuminareToolTipShade = .styled
-
     // MARK: Stepper
 
     @available(macOS 15.0, *)

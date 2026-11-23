@@ -91,16 +91,21 @@ public extension View {
         ))
     }
 
+    /// - Parameter isCompressible: with `.fit`, lets the view shrink below its content's width when there isn't room,
+    ///   so text in it truncates rather than pushing the views beside it aside. It still never grows past its content.
+    ///   In an `HStack` beside a `Spacer`, also give the view a higher `layoutPriority`, or it shares the room with the spacer.
     func luminareContentSize(
         aspectRatio: CGFloat? = nil,
         contentMode: ContentMode? = nil,
-        hasFixedHeight: Bool = false
+        hasFixedHeight: Bool = false,
+        isCompressible: Bool = false
     ) -> some View {
         modifier(
             LuminareContentSizeModifier(
                 aspectRatio: aspectRatio,
                 contentMode: contentMode,
-                hasFixedHeight: hasFixedHeight
+                hasFixedHeight: hasFixedHeight,
+                isCompressible: isCompressible
             )
         )
     }

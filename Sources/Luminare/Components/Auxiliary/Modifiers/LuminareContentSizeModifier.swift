@@ -12,15 +12,18 @@ public struct LuminareContentSizeModifier: ViewModifier {
     private let aspectRatio: CGFloat?
     private let contentMode: ContentMode?
     private let hasFixedHeight: Bool
+    private let isCompressible: Bool
 
     public init(
         aspectRatio: CGFloat? = nil,
         contentMode: ContentMode? = nil,
-        hasFixedHeight: Bool = false
+        hasFixedHeight: Bool = false,
+        isCompressible: Bool = false
     ) {
         self.aspectRatio = aspectRatio
         self.contentMode = contentMode
         self.hasFixedHeight = hasFixedHeight
+        self.isCompressible = isCompressible
     }
 
     public func body(content: Content) -> some View {
@@ -46,9 +49,10 @@ public struct LuminareContentSizeModifier: ViewModifier {
                 }
             }
             .fixedSize(
-                horizontal: contentMode == .fit,
+                horizontal: contentMode == .fit && !isCompressible,
                 vertical: hasFixedHeight
             )
+            .modifier(CompressingToFitWidth(isEnabled: contentMode == .fit && isCompressible))
         } else {
             content
                 .fixedSize(
@@ -69,5 +73,36 @@ public struct LuminareContentSizeModifier: ViewModifier {
         } else {
             nil
         }
+    }
+}
+
+/// Keeps a view at most as wide as its content, while letting it shrink below that when there isn't room
+private struct CompressingToFitWidth: ViewModifier {
+    let isEnabled: Bool
+
+    func body(content: Content) -> some View {
+        if isEnabled {
+            FittingWidthLayout {
+                content
+            }
+        } else {
+            content
+        }
+    }
+}
+
+private struct FittingWidthLayout: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        guard let subview = subviews.first else {
+            return .zero
+        }
+
+        let contentWidth = subview.sizeThatFits(.unspecified).width
+        let width = min(proposal.width ?? contentWidth, contentWidth)
+        return subview.sizeThatFits(ProposedViewSize(width: width, height: proposal.height))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
 }

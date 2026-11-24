@@ -26,3 +26,13 @@ public extension ButtonStyle where Self == LuminareSurfaceButtonStyle {
         )
     }
 }
+
+public extension ButtonStyle where Self == LuminareIconButtonStyle {
+    static var luminareIcon: Self {
+        .init()
+    }
+
+    static func luminareIcon(isActive: Bool) -> Self {
+        LuminareIconButtonStyle(isActive: isActive)
+    }
+}

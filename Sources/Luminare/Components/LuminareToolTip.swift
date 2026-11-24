@@ -35,11 +35,12 @@ public enum LuminareToolTipTrigger {
 
 /// A label that shows `content` in a popover.
 ///
-/// The label is drawn in the secondary style, and brightens while the pointer is on it.
+/// The label is drawn in the secondary style, and brightens while the pointer is on it, it's pressed or the tool tip is open.
 public struct LuminareToolTip<Content: View, Label: View>: View {
     // MARK: Environments
 
     @Environment(\.luminareAnimationFast) private var animationFast
+    @Environment(\.isEnabled) private var isEnabled
 
     // MARK: Fields
 
@@ -60,8 +61,6 @@ public struct LuminareToolTip<Content: View, Label: View>: View {
     @State private var isLabelHovered = false
     @State private var pendingPresentation: Task<(), Never>?
     @State private var pointerTracking: Task<(), Never>?
-    /// When the popover last closed, so a click on the label that closed it doesn't open it again
-    @State private var lastDismissal: Date?
     @State private var anchors = ToolTipAnchors()
 
     @State private var forceTouchGesture: ForceTouchGesture = .inactive
@@ -91,16 +90,15 @@ public struct LuminareToolTip<Content: View, Label: View>: View {
 
     public var body: some View {
         triggeringLabel
+            .opacity(isEnabled ? 1 : 0.5)
             .popover(isPresented: $isPresented, arrowEdge: arrowEdge) {
                 popoverContent
             }
-            .animation(animationFast, value: isHighlighted)
             .onChange(of: isPresented) { isPresented in
                 if isPresented {
                     trackPointer()
                 } else {
                     pointerTracking?.cancel()
-                    lastDismissal = .now
                 }
             }
             .onDisappear {
@@ -109,16 +107,16 @@ public struct LuminareToolTip<Content: View, Label: View>: View {
             }
     }
 
-    /// Only the label is colored, so the tool tip keeps its own style
-    private var coloredLabel: some View {
+    private func highlightedLabel(_ isHighlighted: Bool) -> some View {
         label()
             .foregroundStyle(isHighlighted ? .primary : .secondary)
+            .animation(animationFast, value: isHighlighted)
     }
 
     @ViewBuilder private var triggeringLabel: some View {
         switch trigger {
         case .hover:
-            coloredLabel
+            highlightedLabel(isLabelHovered || isPresented)
                 .contentShape(.rect)
                 .onHover { isHovering in
                     isLabelHovered = isHovering
@@ -129,9 +127,10 @@ public struct LuminareToolTip<Content: View, Label: View>: View {
             Button(action: toggleFromClick) {
                 label()
             }
-            .buttonStyle(ToolTipLabelButtonStyle(isPresented: isPresented, animation: animationFast))
+            .buttonStyle(.luminareIcon(isActive: isLabelHovered || isPresented))
+            .onHover { isLabelHovered = $0 }
         case let .forceTouch(threshold, onGesture):
-            coloredLabel
+            highlightedLabel(isPresented)
                 .modifier(ForceTouchModifier(threshold: threshold, gesture: $forceTouchGesture))
                 .onChange(of: forceTouchGesture) { gesture in
                     handleForceTouch(gesture)
@@ -158,23 +157,11 @@ public struct LuminareToolTip<Content: View, Label: View>: View {
         .background(ViewReader { anchors.content = $0 })
     }
 
-    /// Hover tool tips brighten under the pointer. Click tool tips color themselves through ``ToolTipLabelButtonStyle``.
-    private var isHighlighted: Bool {
-        switch trigger {
-        case .hover: isLabelHovered
-        case .click, .forceTouch: false
-        }
-    }
-
     // MARK: Click
 
+    /// The popover takes the click that closes it, so every click that reaches the button toggles it
     private func toggleFromClick() {
-        // Clicking the label of an open popover closes it on mouse down, then delivers the click here.
-        // Without this, the popover would open again right after closing.
-        if !isPresented, let lastDismissal, Date.now.timeIntervalSince(lastDismissal) < 0.3 {
-            return
-        }
-
+        pendingPresentation?.cancel()
         isPresented.toggle()
     }
 
@@ -252,23 +239,6 @@ public struct LuminareToolTip<Content: View, Label: View>: View {
                 forceTouchProgress = 1
             }
         }
-    }
-}
-
-// MARK: - Click Label
-
-/// The label of a click tool tip: secondary, and primary while it's pressed or its tool tip is open
-private struct ToolTipLabelButtonStyle: ButtonStyle {
-    let isPresented: Bool
-    let animation: Animation
-
-    func makeBody(configuration: Configuration) -> some View {
-        let isHighlighted = configuration.isPressed || isPresented
-
-        configuration.label
-            .foregroundStyle(isHighlighted ? .primary : .secondary)
-            .contentShape(.rect)
-            .animation(animation, value: isHighlighted)
     }
 }
 
@@ -473,7 +443,6 @@ public struct LuminareToolTipPrompt: View {
                 .buttonStyle(.glass)
                 .buttonBorderShape(.roundedRectangle(radius: buttonCornerRadius))
                 .controlSize(.extraLarge)
-                // A plain glass button, rather than one in the app's accent color
                 .tint(nil)
         } else {
             button

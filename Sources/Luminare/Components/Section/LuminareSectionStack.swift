@@ -90,20 +90,25 @@ struct LuminareSectionStackChildView: View {
     let innerPadding: CGFloat
     let isFirstChild: Bool
     let isLastChild: Bool
-    @State private var disableInnerPadding: Bool? = nil
 
     var body: some View {
+        // A preference would arrive a layout pass late, so a window sized to the section would shrink as it opens
+        let disablesInnerPadding = child[LuminareSectionStackDisableInnerPaddingTrait.self]
+
         child
             .compositingGroup()
-            .padding(disableInnerPadding == true ? 0 : innerPadding)
+            .padding(disablesInnerPadding ? 0 : innerPadding)
             .padding(.top, isFirstChild ? 1 : 0)
             .padding(.bottom, isLastChild ? 1 : 0)
             .padding(.horizontal, 1)
-            .readPreference(LuminareSectionStackDisableInnerPaddingKey.self, to: $disableInnerPadding)
     }
 }
 
 // MARK: - Preference Key
+
+struct LuminareSectionStackDisableInnerPaddingTrait: ViewTraitKey {
+    static let defaultValue = false
+}
 
 struct LuminareSectionStackDisableInnerPaddingKey: PreferenceKey {
     typealias Value = Bool?

@@ -124,7 +124,6 @@ public struct LuminareList<ContentA, ContentB, V, ID>: View
                 .introspect(.list, on: .macOS(.v13...)) { tableView in
                     tableView.selectionHighlightStyle = .none
                 }
-                .luminareSectionDisableInnerPadding(true)
                 .frame(height: fixedHeight.map { min(totalHeight, $0) }, alignment: .top)
             }
         }
@@ -172,6 +171,8 @@ public struct LuminareList<ContentA, ContentB, V, ID>: View
             setSelection([])
         }
         .luminareTint(overridingWith: appearsActive ? tintColor : .disabledControlTextColor)
+        // Rows reach the section's edges. The empty view keeps the section's padding.
+        .luminareSectionDisableInnerPadding(!items.isEmpty)
     }
 
     private func listItem(for item: Binding<V>) -> some View {

@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import VariadicViews
 
 // MARK: - Internal
 
@@ -290,8 +291,10 @@ public extension View {
         environment(\.luminareSectionMaxWidth, maxWidth)
     }
 
+    /// Lets this view reach the section's edges. The section reads it from its own child, so apply it there.
     func luminareSectionDisableInnerPadding(_ disable: Bool) -> some View {
-        preference(key: LuminareSectionStackDisableInnerPaddingKey.self, value: disable)
+        trait(key: LuminareSectionStackDisableInnerPaddingTrait.self, value: disable)
+            .preference(key: LuminareSectionStackDisableInnerPaddingKey.self, value: disable)
     }
 
     // MARK: Compose

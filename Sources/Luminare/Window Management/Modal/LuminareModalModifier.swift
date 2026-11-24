@@ -31,6 +31,12 @@ struct LuminareModalModifier<ModalContent>: ViewModifier
                         closeSheet()
                     }
                 }
+                // A view can appear already presenting, which `onChange` never sees
+                .onAppear {
+                    if isPresented {
+                        presentSheet()
+                    }
+                }
                 .onDisappear {
                     isPresented = false
                     closeSheet()

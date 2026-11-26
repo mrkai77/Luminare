@@ -39,6 +39,7 @@ public struct LuminareList<ContentA, ContentB, V, ID>: View
     @State private var animateSelection = true
     @State private var hasPendingKeyboardSelectionChange = false
     @State private var keyboardMonitorID: UUID = .init()
+    @State private var scrollViewReference = WeakScrollViewReference()
 
     // MARK: Initializers
 
@@ -123,12 +124,21 @@ public struct LuminareList<ContentA, ContentB, V, ID>: View
                 .scrollDisabled(hasFixedHeight)
                 .introspect(.list, on: .macOS(.v13...)) { tableView in
                     tableView.selectionHighlightStyle = .none
+                    scrollViewReference.view = tableView.enclosingScrollView
                 }
                 .frame(height: fixedHeight.map { min(totalHeight, $0) }, alignment: .top)
             }
         }
         // Only adding, removing and reordering rows animate; edits to a row's contents update in place
         .animation(animation, value: items.map { $0[keyPath: keyPath] })
+        // Scrolling stops once the rows fit, so removing rows while scrolled down would leave them offset
+        .onChange(of: hasFixedHeight) { fits in
+            guard fits, let scrollView = scrollViewReference.view else { return }
+            let top = NSPoint(x: 0, y: -scrollView.contentInsets.top)
+            NSAnimationContext.runAnimationGroup { _ in
+                scrollView.contentView.animator().setBoundsOrigin(top)
+            }
+        }
         .onChange(of: luminareClickedOutside) { _ in
             setSelection([])
         }
@@ -671,4 +681,8 @@ private struct ListPreview<V>: View where V: Hashable & Comparable {
         }
         .luminareListFixedHeight(until: 315)
     }
+}
+
+private final class WeakScrollViewReference {
+    weak var view: NSScrollView?
 }

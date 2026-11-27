@@ -47,7 +47,7 @@ public struct LuminareToolTip<Content: View, Label: View>: View {
     private let arrowEdge: Edge?
     private let trigger: LuminareToolTipTrigger
     @ViewBuilder private let content: () -> Content
-    @ViewBuilder private let label: () -> Label
+    @ViewBuilder private let label: (_ isHighlighted: Bool) -> Label
 
     /// Space around the tool tip's content, inside the popover. A prompt lays itself out.
     private var contentPadding: CGFloat {
@@ -80,6 +80,21 @@ public struct LuminareToolTip<Content: View, Label: View>: View {
         @ViewBuilder content: @escaping () -> Content,
         @ViewBuilder label: @escaping () -> Label
     ) {
+        self.init(arrowEdge: arrowEdge, trigger: trigger, content: content) { _ in label() }
+    }
+
+    /// - Parameters:
+    ///   - arrowEdge: the edge of the label the popover's arrow points at, or `nil` to let the system choose.
+    ///   - trigger: what shows the tool tip.
+    ///   - content: the tool tip, which is padded inside the popover.
+    ///   - label: what the tool tip explains, given whether it's highlighted, such as while its tool tip is open.
+    ///     For a label that shows that itself rather than brightening.
+    public init(
+        arrowEdge: Edge? = nil,
+        trigger: LuminareToolTipTrigger = .hover,
+        @ViewBuilder content: @escaping () -> Content,
+        @ViewBuilder label: @escaping (_ isHighlighted: Bool) -> Label
+    ) {
         self.arrowEdge = arrowEdge
         self.trigger = trigger
         self.content = content
@@ -108,7 +123,7 @@ public struct LuminareToolTip<Content: View, Label: View>: View {
     }
 
     private func highlightedLabel(_ isHighlighted: Bool) -> some View {
-        label()
+        label(isHighlighted)
             .foregroundStyle(isHighlighted ? .primary : .secondary)
             .animation(animationFast, value: isHighlighted)
     }
@@ -125,10 +140,9 @@ public struct LuminareToolTip<Content: View, Label: View>: View {
                 .background(ViewReader { anchors.label = $0 })
         case .click:
             Button(action: toggleFromClick) {
-                label()
+                label(isPresented)
             }
-            .buttonStyle(.luminareIcon(isActive: isLabelHovered || isPresented))
-            .onHover { isLabelHovered = $0 }
+            .buttonStyle(.luminareIcon(isActive: isPresented))
         case let .forceTouch(threshold, onGesture):
             highlightedLabel(isPresented)
                 .modifier(ForceTouchModifier(threshold: threshold, gesture: $forceTouchGesture))

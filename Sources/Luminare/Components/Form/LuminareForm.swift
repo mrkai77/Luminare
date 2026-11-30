@@ -17,7 +17,6 @@ public enum LuminareFormLayout: Equatable, Hashable, Codable, Sendable {
 public struct LuminareForm<Content>: View where Content: View {
     @Environment(\.luminareFormLayout) private var layout
     @Environment(\.luminareFormSpacing) private var spacing
-    @Environment(\.luminareIsInsideModal) private var isInsideModal
 
     @ViewBuilder private var content: () -> Content
 
@@ -50,7 +49,7 @@ public struct LuminareForm<Content>: View where Content: View {
                     VStack(alignment: .leading, spacing: spacing) {
                         content()
                     }
-                    .padding(isInsideModal ? 16 : 12)
+                    .padding(16)
                     .background(content: clickedOutsideObserver)
                 }
             }

@@ -15,12 +15,11 @@ public extension EnvironmentValues {
     @Entry var luminareModalCornerRadius: CGFloat? = nil
     @Entry var luminareModalPresentation: LuminareModalPresentation = .windowCenter
     @Entry var luminareModalClosesOnDefocus: Bool = false
-    @Entry var luminareIsInsideModal: Bool = false
 
     // MARK: Title Bar
 
     /// A naming convention: `titleBar` for SwiftUI, `titlebar` for AppKit, and `title bar` for natural language.
-    @Entry var luminareTitleBarHeight: CGFloat = 50
+    @Entry var luminareTitleBarHeight: CGFloat = 52
 
     // MARK: Sidebar
 

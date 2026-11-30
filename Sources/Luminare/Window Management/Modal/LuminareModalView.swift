@@ -12,7 +12,6 @@ struct LuminareModalView<Content>: View where Content: View {
 
     var body: some View {
         content()
-            .environment(\.luminareIsInsideModal, true)
             .buttonStyle(.luminare)
             .frame(minWidth: 12, minHeight: 12, alignment: .top)
     }

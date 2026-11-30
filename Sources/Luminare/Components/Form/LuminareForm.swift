@@ -44,7 +44,6 @@ public struct LuminareForm<Content>: View where Content: View {
                         content()
                     }
                     .formStyle(.luminare)
-                    .clipped()
                 }
             case .stacked:
                 AutoScrollView(showsIndicators: false) {
@@ -54,7 +53,6 @@ public struct LuminareForm<Content>: View where Content: View {
                     .padding(isInsideModal ? 16 : 12)
                     .background(content: clickedOutsideObserver)
                 }
-                .clipped()
             }
         }
         .environment(\.luminareClickedOutside, luminareClickedOutside)

@@ -1,6 +1,15 @@
 {
-  "originHash" : "ff1eab428ce698b2ba4197094f0d0f7530bfb7aea8c9f2c9e812a1bdcea27c19",
+  "originHash" : "2a11bb8cfbd9002802c7ee510f00d5493583fdf940c012718394adb96453290a",
   "pins" : [
+    {
+      "identity" : "haze",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/MrKai77/Haze",
+      "state" : {
+        "branch" : "main",
+        "revision" : "103cc23fbe72fd7afba04b83d5b5cc791b54d7db"
+      }
+    },
     {
       "identity" : "swift-docc-plugin",
       "kind" : "remoteSourceControl",

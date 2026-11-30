@@ -58,7 +58,13 @@ public struct AutoScrollView<Content>: View where Content: View {
                 contentSize = size
             }
         }
-        .onGeometryChange(for: CGSize.self, of: \.size) { size in
+        // Without the safe area, which content is kept out of but can scroll into
+        .onGeometryChange(for: CGSize.self) { proxy in
+            CGSize(
+                width: proxy.size.width - proxy.safeAreaInsets.leading - proxy.safeAreaInsets.trailing,
+                height: proxy.size.height - proxy.safeAreaInsets.top - proxy.safeAreaInsets.bottom
+            )
+        } action: { size in
             containerSize = size
         }
         .scrollDisabled(isHorizontalScrollingDisabled && isVerticalScrollingDisabled)

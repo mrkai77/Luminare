@@ -48,6 +48,80 @@ public enum LuminareComposeControlSize: String, Equatable, Hashable, Identifiabl
     }
 }
 
+/// Lays out a label and content side by side, giving the content at most `maxContentFraction` of the width
+/// without squeezing the label below its minimum.
+struct LuminareComposeLayout: Layout {
+    let alignment: VerticalAlignment
+    let spacing: CGFloat?
+    let maxContentFraction: CGFloat
+    
+    private struct Proposals {
+        var label: ProposedViewSize?
+        var content: ProposedViewSize
+        var gap: CGFloat
+    }
+    
+    private func proposals(for proposal: ProposedViewSize, subviews: Subviews) -> Proposals {
+        guard let content = subviews.last else { return .init(content: .zero, gap: 0) }
+        guard subviews.count > 1 else { return .init(content: proposal, gap: 0) }
+        
+        let label = subviews[0]
+        let gap = spacing ?? label.spacing.distance(to: content.spacing, along: .horizontal)
+        
+        guard let width = proposal.width else {
+            return .init(label: proposal, content: proposal, gap: gap)
+        }
+        
+        let available = max(0, width - gap)
+        let labelMinWidth = label.sizeThatFits(.init(width: 0, height: proposal.height)).width
+        let maxContentWidth = min(available * maxContentFraction, max(0, available - labelMinWidth))
+        let contentWidth = content.sizeThatFits(.init(width: maxContentWidth, height: proposal.height)).width
+        
+        return .init(
+            label: .init(width: max(0, available - contentWidth), height: proposal.height),
+            content: .init(width: contentWidth, height: proposal.height),
+            gap: gap
+        )
+    }
+    
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let content = subviews.last else { return .zero }
+        let p = proposals(for: proposal, subviews: subviews)
+        let contentDims = content.dimensions(in: p.content)
+        let labelDims = p.label.map { subviews[0].dimensions(in: $0) }
+        let dims = [labelDims, contentDims].compactMap(\.self)
+        
+        let above = dims.map { $0[alignment] }.max() ?? 0
+        let below = dims.map { $0.height - $0[alignment] }.max() ?? 0
+        let width = proposal.width ?? (labelDims?.width ?? 0) + p.gap + contentDims.width
+        
+        return CGSize(width: width, height: above + below)
+    }
+    
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let content = subviews.last else { return }
+        let p = proposals(for: .init(bounds.size), subviews: subviews)
+        let contentDims = content.dimensions(in: p.content)
+        let labelDims = p.label.map { subviews[0].dimensions(in: $0) }
+        
+        let baseline = bounds.minY + ([labelDims, contentDims].compactMap(\.self).map { $0[alignment] }.max() ?? 0)
+        
+        content.place(
+            at: CGPoint(x: bounds.maxX, y: baseline - contentDims[alignment]),
+            anchor: .topTrailing,
+            proposal: p.content
+        )
+        
+        if let labelProposal = p.label, let labelDims {
+            subviews[0].place(
+                at: CGPoint(x: bounds.minX, y: baseline - labelDims[alignment]),
+                anchor: .topLeading,
+                proposal: labelProposal
+            )
+        }
+    }
+}
+
 // MARK: - Compose
 
 /// A stylized view that composes a content with a label.
@@ -58,11 +132,11 @@ public struct LuminareCompose<Label, Content>: View
     @Environment(\.luminareMinHeight) private var minHeight
     @Environment(\.luminareSectionHorizontalPadding) private var horizontalPadding
     @Environment(\.luminareComposeControlSize) private var controlSize
-
     // MARK: Fields
 
     private let alignment: VerticalAlignment
     private let spacing: CGFloat?
+    private let maxContentFraction: CGFloat
 
     @State private var ignoreSafeAreaEdgesKey: Edge.Set?
     @ViewBuilder private var content: () -> Content, label: () -> Label
@@ -82,8 +156,19 @@ public struct LuminareCompose<Label, Content>: View
         @ViewBuilder content: @escaping () -> Content,
         @ViewBuilder label: @escaping () -> Label
     ) {
+        self.init(alignment: alignment, spacing: spacing, maxContentFraction: 0.5, content: content, label: label)
+    }
+
+    init(
+        alignment: VerticalAlignment = .center,
+        spacing: CGFloat? = nil,
+        maxContentFraction: CGFloat,
+        @ViewBuilder content: @escaping () -> Content,
+        @ViewBuilder label: @escaping () -> Label
+    ) {
         self.alignment = alignment
         self.spacing = spacing
+        self.maxContentFraction = maxContentFraction
         self.label = label
         self.content = content
     }
@@ -136,20 +221,17 @@ public struct LuminareCompose<Label, Content>: View
     // MARK: Body
 
     public var body: some View {
-        HStack(alignment: alignment, spacing: spacing) {
+        LuminareComposeLayout(alignment: alignment, spacing: spacing, maxContentFraction: maxContentFraction) {
             if Label.self != EmptyView.self {
                 HStack(alignment: alignment, spacing: spacing) {
                     label()
                 }
-                .layoutPriority(1)
                 .padding(labelInsets)
-
-                Spacer()
-            } else {
-                Spacer(minLength: 0)
             }
 
-            wrappedContent()
+            HStack(alignment: alignment, spacing: spacing) {
+                wrappedContent()
+            }
         }
         .readPreference(
             LuminareComposeIgnoreSafeAreaEdgesKey.self,

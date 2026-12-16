@@ -50,7 +50,6 @@ public struct LuminareSliderPicker<Label, Content, V>: View where Label: View, C
     @State private var isSliderHovering: Bool = false
     @State private var isSliderDebouncedHovering: Bool = false
     @State private var isSliderEditing: Bool = false
-    @State private var composeWidth: CGFloat = .zero
 
     // MARK: Initializers
 
@@ -299,7 +298,7 @@ public struct LuminareSliderPicker<Label, Content, V>: View where Label: View, C
                     .padding(.horizontal, horizontalPadding)
             case let .compact(textBoxWidth, moveTextBoxToLeadingOnDrag):
                 if !moveTextBoxToLeadingOnDrag {
-                    LuminareCompose {
+                    LuminareCompose(maxContentFraction: 0.7) {
                         HStack {
                             sliderView()
 
@@ -307,14 +306,13 @@ public struct LuminareSliderPicker<Label, Content, V>: View where Label: View, C
                                 .frame(width: textBoxWidth)
                                 .fixedSize()
                         }
-                        .frame(maxWidth: composeWidth * 0.7, alignment: .trailing)
                     } label: {
                         label()
                     }
                 } else {
                     let isAlternativeTextBoxVisible = isSliderDebouncedHovering || isSliderEditing
 
-                    LuminareCompose {
+                    LuminareCompose(maxContentFraction: isAlternativeTextBoxVisible ? 1 : 0.7) {
                         HStack {
                             sliderView()
 
@@ -324,7 +322,6 @@ public struct LuminareSliderPicker<Label, Content, V>: View where Label: View, C
                                     .transition(.move(edge: .trailing).combined(with: .opacity))
                             }
                         }
-                        .frame(maxWidth: isAlternativeTextBoxVisible ? nil : composeWidth * 0.7, alignment: .trailing)
                     } label: {
                         if isAlternativeTextBoxVisible {
                             textBoxView()
@@ -346,13 +343,10 @@ public struct LuminareSliderPicker<Label, Content, V>: View where Label: View, C
         .booleanThrottleDebounced(isSliderHovering) { debouncedValue in
             isSliderDebouncedHovering = debouncedValue
         }
-        .onGeometryChange(for: CGFloat.self, of: \.size.width) { newValue in
-            composeWidth = newValue
-        }
     }
 
     private var countsDown: Bool {
-        options.firstIndex(of: selection)! > options.firstIndex(of: lastSelection)!
+        options.firstIndex(of: selection)! < options.firstIndex(of: lastSelection)!
     }
 
     private func sliderView() -> some View {
@@ -368,10 +362,7 @@ public struct LuminareSliderPicker<Label, Content, V>: View where Label: View, C
 
                     guard didChange else { return }
 
-                    NSHapticFeedbackManager.defaultPerformer.perform(
-                        .alignment,
-                        performanceTime: .drawCompleted
-                    )
+                    NSHapticFeedbackManager.performSliderStep()
                 }
             ),
             in: 0...Double(options.count - 1),

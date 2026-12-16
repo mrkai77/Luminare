@@ -48,7 +48,8 @@ public struct LuminareSlider<Label, Content, V, F>: View
     // MARK: Fields
 
     @Binding private var value: V
-    @State private var internalValue: V
+    @State private var text: String
+    @State private var valueBeforeTextEditing: V?
     @State private var lastValue: V
     private let range: ClosedRange<V>
     private let sliderStep: V.Stride?
@@ -66,7 +67,7 @@ public struct LuminareSlider<Label, Content, V, F>: View
     @State private var isSliderEditing: Bool = false
     /// Where the thumb is during a drag that snaps on release, while `value` holds the nearest step.
     @State private var trackValue: V?
-    @State private var composeWidth: CGFloat = .zero
+
 
     private let id: UUID = .init()
 
@@ -86,7 +87,7 @@ public struct LuminareSlider<Label, Content, V, F>: View
         @ViewBuilder label: @escaping () -> Label
     ) {
         self._value = value
-        self.internalValue = value.wrappedValue
+        self.text = format.format(value.wrappedValue)
         self.lastValue = value.wrappedValue
         self.range = range
         self.sliderStep = sliderStep
@@ -185,7 +186,7 @@ public struct LuminareSlider<Label, Content, V, F>: View
             onEditingChanged: onEditingChanged,
             onEditingCommit: onEditingCommit
         ) { view in
-            HStack(spacing: 0) {
+            HStack(spacing: 2) {
                 if let prefix {
                     prefix
                         .fontDesign(.monospaced)
@@ -273,8 +274,7 @@ public struct LuminareSlider<Label, Content, V, F>: View
             switch layout {
             case .regular:
                 LuminareCompose {
-                    textBoxView()
-                        .fixedSize()
+                    textBoxView(hugsText: true)
                 } label: {
                     label()
                 }
@@ -283,7 +283,7 @@ public struct LuminareSlider<Label, Content, V, F>: View
                     .padding(.horizontal, horizontalPadding)
             case let .compact(textBoxWidth, moveTextBoxToLeadingOnDrag):
                 if !moveTextBoxToLeadingOnDrag {
-                    LuminareCompose {
+                    LuminareCompose(maxContentFraction: 0.7) {
                         HStack {
                             sliderView()
 
@@ -291,14 +291,13 @@ public struct LuminareSlider<Label, Content, V, F>: View
                                 .frame(width: textBoxWidth)
                                 .fixedSize()
                         }
-                        .frame(maxWidth: composeWidth * 0.7, alignment: .trailing)
                     } label: {
                         label()
                     }
                 } else {
                     let isAlternativeTextBoxVisible = isSliderDebouncedHovering || isSliderEditing
 
-                    LuminareCompose {
+                    LuminareCompose(maxContentFraction: isAlternativeTextBoxVisible ? 1 : 0.7) {
                         HStack {
                             sliderView()
 
@@ -309,7 +308,6 @@ public struct LuminareSlider<Label, Content, V, F>: View
                                     .transition(.move(edge: .trailing).combined(with: .opacity))
                             }
                         }
-                        .frame(maxWidth: isAlternativeTextBoxVisible ? nil : composeWidth * 0.7, alignment: .trailing)
                     } label: {
                         if isAlternativeTextBoxVisible {
                             textBoxView()
@@ -332,16 +330,17 @@ public struct LuminareSlider<Label, Content, V, F>: View
         .booleanThrottleDebounced(isSliderHovering) { debouncedValue in
             isSliderDebouncedHovering = debouncedValue
         }
-        .onGeometryChange(for: CGFloat.self, of: \.size.width) { newValue in
-            composeWidth = newValue
-        }
         .onChange(of: value) { _ in // If value changes externally, reflect that internally
-            internalValue = value
+            // Don't reformat what's being typed
+            if isTextBoxVisible, let typed = try? format.parseStrategy.parse(text), committable(typed) == value {
+                return
+            }
+            text = format.format(value)
         }
     }
 
     private var countsDown: Bool {
-        value > lastValue
+        value < lastValue
     }
 
     /// The step passed to the slider track, which snaps while dragging and shows tick marks.
@@ -365,10 +364,7 @@ public struct LuminareSlider<Label, Content, V, F>: View
 
             // Only ticks give a visible step to feel
             if trackStep != nil, didChange {
-                NSHapticFeedbackManager.defaultPerformer.perform(
-                    .alignment,
-                    performanceTime: .drawCompleted
-                )
+                NSHapticFeedbackManager.performSliderStep()
             }
         }
 
@@ -393,27 +389,29 @@ public struct LuminareSlider<Label, Content, V, F>: View
         .onHover { isSliderHovering = $0 }
     }
 
-    private func textBoxView() -> some View {
-        HStack {
+    private func textBoxView(hugsText: Bool = false) -> some View {
+        ZStack {
             if isTextBoxVisible {
-                let textFieldView = TextField(
-                    value: $internalValue,
-                    format: format
-                ) {
-                    EmptyView()
-                }
-                .labelsHidden()
-                .textFieldStyle(.plain)
-                .focused($focusedField, equals: .textbox)
-                .multilineTextAlignment(.trailing)
-                .padding(.leading, -4)
-                .fontDesign(.monospaced)
-                .onSubmit(commit)
-                .onChange(of: focusedField == .textbox) {
-                    if !$0 {
-                        commit()
+                // Leading-aligned: AppKit's field editor never shrinks, which pushes trailing-aligned text out of view
+                let textFieldView = Text(text)
+                    .lineLimit(1)
+                    .hidden()
+                    .overlay(alignment: .trailing) {
+                        TextField(text: $text) {
+                            EmptyView()
+                        }
+                        .labelsHidden()
+                        .textFieldStyle(.plain)
+                        .focused($focusedField, equals: .textbox)
+                        .onSubmit(commit)
+                        .onExitCommand(perform: discard)
+                        .onChange(of: focusedField == .textbox) {
+                            if !$0 {
+                                commit()
+                            }
+                        }
                     }
-                }
+                    .fontDesign(.monospaced)
 
                 content(.init(textFieldView))
             } else {
@@ -433,7 +431,7 @@ public struct LuminareSlider<Label, Content, V, F>: View
                 .buttonStyle(.plain)
             }
         }
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: hugsText ? nil : .infinity)
         .padding(4)
         .padding(.horizontal, 4)
         .luminareSurface(isPressed: isTextBoxVisible, style: .flat)
@@ -441,13 +439,31 @@ public struct LuminareSlider<Label, Content, V, F>: View
         .clipShape(.capsule)
         .onChange(of: isTextBoxVisible) { _ in
             if isTextBoxVisible {
+                valueBeforeTextEditing = value
                 addEventMonitor()
             } else {
+                valueBeforeTextEditing = nil
                 removeEventMonitor()
             }
+
+            // A drag that closes the box ends its own session on release
+            guard !isSliderEditing else { return }
+            onEditingChanged(isTextBoxVisible)
+            if !isTextBoxVisible {
+                onEditingCommit()
+            }
+        }
+        .onChange(of: text) { _ in
+            guard isTextBoxVisible, let parsed = try? format.parseStrategy.parse(text) else { return }
+            value = committable(parsed)
         }
         .onDisappear {
             removeEventMonitor()
+
+            if isTextBoxVisible, !isSliderEditing {
+                onEditingChanged(false)
+                onEditingCommit()
+            }
         }
         .onChange(of: value) { value in
             DispatchQueue.main.async {
@@ -474,9 +490,22 @@ public struct LuminareSlider<Label, Content, V, F>: View
     }
 
     private func commit() {
-        value = committable(internalValue)
-        internalValue = value
+        if let parsed = try? format.parseStrategy.parse(text) {
+            value = committable(parsed)
+        }
+        text = format.format(value)
 
+        withAnimation(animationFast) {
+            isTextBoxVisible = false
+        }
+    }
+    
+    private func discard() {
+        if let valueBeforeTextEditing {
+            value = valueBeforeTextEditing
+        }
+        text = format.format(value)
+        
         withAnimation(animationFast) {
             isTextBoxVisible = false
         }
